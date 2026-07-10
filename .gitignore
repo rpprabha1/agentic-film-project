@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+**/outputs/*
+_pre_stage09_backup_*/
+*.mp4
+*.jpg
+*.png
+*.gif
+*.zip
+*.tar.gz
+*.log
+*.mov
+*.wav

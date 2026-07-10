@@ -1,0 +1,76 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 05's standalone test suite."
+  },
+  "characters": [
+    {
+      "id": "test_bird",
+      "name": "Testy",
+      "description": "a small test bird",
+      "rig": {
+        "archetype": "bird",
+        "palette": "#C85050",
+        "skeleton_path": "bird_rig/skeleton.json",
+        "texture_json_path": "bird_rig/texture.json",
+        "texture_png_path": "bird_rig/texture.png",
+        "preview_path": "bird_rig/texture.png"
+      }
+    },
+    {
+      "id": "test_person",
+      "name": "Tess",
+      "description": "a human test character",
+      "rig": {
+        "archetype": "humanoid",
+        "palette": "#50C850",
+        "skeleton_path": "humanoid_rig/skeleton.json",
+        "texture_json_path": "humanoid_rig/texture.json",
+        "texture_png_path": "humanoid_rig/texture.png",
+        "preview_path": "humanoid_rig/texture.png"
+      }
+    }
+  ],
+  "locations": [
+    {
+      "id": "test_square",
+      "name": "Test Square",
+      "description": "a village square",
+      "environment": {
+        "archetype": "village",
+        "is_festive": false,
+        "palette": {"sky_top": "#4FA8E0", "sky_horizon": "#FFD59E", "ground": "#7CB35A", "accent": "#B5473A"},
+        "layers": [{"name": "sky", "depth": 0.0, "path": "env_preview.png"}],
+        "preview_path": "env_preview.png"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "Testy and Tess meet in the square.",
+      "beats": [
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"},
+        {"type": "dialogue", "character_id": "test_person", "line": "Oh, hi Testy!"}
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "scene_1_shot0",
+      "scene_id": "scene_1",
+      "order": 0,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 0,
+      "beat_end": 1,
+      "duration_hint_seconds": 3.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused_in_stage05.png",
+      "crop_path": "unused_in_stage05.png"
+    }
+  ],
+  "audio": [],
+  "version": "0.4.0"
+}

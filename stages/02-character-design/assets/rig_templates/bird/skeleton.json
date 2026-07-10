@@ -1,0 +1,76 @@
+{
+  "frameRate": 24,
+  "name": "DragonBonesData",
+  "version": "5.5-minimal-subset",
+  "armature": [
+    {
+      "name": "bird",
+      "bone": [
+        {
+          "name": "root"
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "transform": {
+            "x": 5,
+            "y": 6
+          }
+        },
+        {
+          "name": "wing",
+          "parent": "root",
+          "transform": {
+            "x": 40,
+            "y": 15
+          }
+        }
+      ],
+      "slot": [
+        {
+          "name": "body",
+          "parent": "body"
+        },
+        {
+          "name": "wing",
+          "parent": "wing"
+        }
+      ],
+      "skin": [
+        {
+          "name": "",
+          "slot": [
+            {
+              "name": "body",
+              "display": [
+                {
+                  "name": "body",
+                  "type": "image",
+                  "path": "body",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "wing",
+              "display": [
+                {
+                  "name": "wing",
+                  "type": "image",
+                  "path": "wing",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 07's standalone test suite."
+  },
+  "characters": [
+    {
+      "id": "test_bird",
+      "name": "Testy",
+      "description": "a small, excitable test bird",
+      "rig": {
+        "archetype": "bird",
+        "palette": "#C85050",
+        "skeleton_path": "bird_rig/skeleton.json",
+        "texture_json_path": "bird_rig/texture.json",
+        "texture_png_path": "bird_rig/texture.png",
+        "preview_path": "bird_rig/texture.png"
+      }
+    },
+    {
+      "id": "test_person",
+      "name": "Tess",
+      "description": "a calm, wise test human",
+      "rig": {
+        "archetype": "humanoid",
+        "palette": "#50C850",
+        "skeleton_path": "humanoid_rig/skeleton.json",
+        "texture_json_path": "humanoid_rig/texture.json",
+        "texture_png_path": "humanoid_rig/texture.png",
+        "preview_path": "humanoid_rig/texture.png"
+      }
+    }
+  ],
+  "locations": [
+    {"id": "test_square", "name": "Test Square", "description": "a village square"}
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "Testy greets Tess in the square.",
+      "beats": [
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"},
+        {"type": "dialogue", "character_id": "test_person", "line": "Oh, hi Testy!"}
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "scene_1_shot0",
+      "scene_id": "scene_1",
+      "order": 0,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 0,
+      "beat_end": 0,
+      "duration_hint_seconds": 2.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused.png",
+      "crop_path": "unused.png",
+      "performance": {
+        "characters": [{"character_id": "test_bird", "animation": "flap_wings"}],
+        "frame_paths": [],
+        "gif_path": "unused.gif"
+      },
+      "lighting": {
+        "preset": "bright_day",
+        "frame_paths": [
+          "lighting_frames/frame_0.png", "lighting_frames/frame_1.png",
+          "lighting_frames/frame_2.png", "lighting_frames/frame_3.png",
+          "lighting_frames/frame_4.png", "lighting_frames/frame_5.png",
+          "lighting_frames/frame_6.png", "lighting_frames/frame_7.png"
+        ],
+        "gif_path": "unused.gif"
+      }
+    },
+    {
+      "id": "scene_1_shot1",
+      "scene_id": "scene_1",
+      "order": 1,
+      "shot_type": "medium",
+      "focus_character_id": "test_person",
+      "beat_start": 1,
+      "beat_end": 1,
+      "duration_hint_seconds": 2.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused.png",
+      "crop_path": "unused.png",
+      "performance": {
+        "characters": [{"character_id": "test_person", "animation": "idle"}],
+        "frame_paths": [],
+        "gif_path": "unused.gif"
+      },
+      "lighting": {
+        "preset": "bright_day",
+        "frame_paths": [
+          "lighting_frames/frame_0.png", "lighting_frames/frame_1.png",
+          "lighting_frames/frame_2.png", "lighting_frames/frame_3.png",
+          "lighting_frames/frame_4.png", "lighting_frames/frame_5.png",
+          "lighting_frames/frame_6.png", "lighting_frames/frame_7.png"
+        ],
+        "gif_path": "unused.gif"
+      }
+    }
+  ],
+  "audio": [],
+  "version": "0.6.0"
+}

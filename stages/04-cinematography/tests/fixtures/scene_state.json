@@ -1,0 +1,40 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 04's standalone test suite."
+  },
+  "characters": [
+    {"id": "test_bird", "name": "Testy", "description": "a small test bird"},
+    {"id": "test_person", "name": "Tess", "description": "a human test character"}
+  ],
+  "locations": [
+    {
+      "id": "test_square",
+      "name": "Test Square",
+      "description": "a village square",
+      "environment": {
+        "archetype": "village",
+        "is_festive": true,
+        "palette": {"sky_top": "#4FA8E0", "sky_horizon": "#FFD59E", "ground": "#7CB35A", "accent": "#B5473A"},
+        "layers": [{"name": "sky", "depth": 0.0, "path": "env_preview.png"}],
+        "preview_path": "env_preview.png"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "Testy and Tess meet in the square.",
+      "beats": [
+        {"type": "action", "description": "Testy walks into the square."},
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"},
+        {"type": "dialogue", "character_id": "test_person", "line": "Oh, hi Testy!"},
+        {"type": "action", "description": "They wave to each other."}
+      ]
+    }
+  ],
+  "shots": [],
+  "audio": [],
+  "version": "0.3.0"
+}

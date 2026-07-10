@@ -1,0 +1,120 @@
+"""This stage's own copy of the scene-state contract (Rule 2/3 in
+CLAUDE.md: stages never import each other's code). Matches the shape
+documented in shared/scene_state_schema/README.md, plus the `performance`
+field this stage introduces on Shot (Rule 5 schema amendment).
+"""
+from __future__ import annotations
+
+from typing import Annotated, Literal, Optional, Union
+
+from pydantic import BaseModel, Field
+
+SCHEMA_VERSION = "0.5.0"
+
+AnimationType = Literal["idle", "flap_wings"]
+
+
+class CharacterPerformance(BaseModel):
+    character_id: str
+    animation: AnimationType
+
+
+class ShotPerformance(BaseModel):
+    characters: list[CharacterPerformance]
+    frame_paths: list[str]
+    gif_path: str
+
+
+class CameraRect(BaseModel):
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+class Shot(BaseModel):
+    id: str
+    scene_id: str
+    order: int
+    shot_type: Literal["wide", "medium", "close_up"]
+    focus_character_id: Optional[str] = None
+    beat_start: int
+    beat_end: int
+    duration_hint_seconds: float
+    camera_rect: CameraRect
+    preview_path: str
+    crop_path: str
+    performance: Optional[ShotPerformance] = None
+
+
+class EnvironmentLayer(BaseModel):
+    name: str
+    depth: float
+    path: str
+
+
+class LocationEnvironment(BaseModel):
+    archetype: Literal["village", "junkyard"]
+    is_festive: bool
+    palette: dict[str, str]
+    layers: list[EnvironmentLayer]
+    preview_path: str
+
+
+class Project(BaseModel):
+    title: str
+    logline: str
+
+
+class CharacterRig(BaseModel):
+    archetype: Literal["bird", "humanoid"]
+    palette: str
+    skeleton_path: str
+    texture_json_path: str
+    texture_png_path: str
+    preview_path: str
+
+
+class Character(BaseModel):
+    id: str
+    name: str
+    description: str
+    rig: Optional[CharacterRig] = None
+
+
+class Location(BaseModel):
+    id: str
+    name: str
+    description: str
+    environment: Optional[LocationEnvironment] = None
+
+
+class DialogueLine(BaseModel):
+    type: Literal["dialogue"] = "dialogue"
+    character_id: str
+    line: str
+
+
+class ActionBeat(BaseModel):
+    type: Literal["action"] = "action"
+    description: str
+
+
+Beat = Annotated[Union[DialogueLine, ActionBeat], Field(discriminator="type")]
+
+
+class Scene(BaseModel):
+    id: str
+    location_id: str
+    summary: str
+    beats: list[Beat] = Field(default_factory=list)
+
+
+class SceneState(BaseModel):
+    project: Project
+    characters: list[Character] = Field(default_factory=list)
+    locations: list[Location] = Field(default_factory=list)
+    scenes: list[Scene] = Field(default_factory=list)
+    shots: list[Shot] = Field(default_factory=list)
+    audio: list = Field(default_factory=list)
+    version: str = SCHEMA_VERSION

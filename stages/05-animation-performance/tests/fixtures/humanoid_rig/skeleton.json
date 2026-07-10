@@ -1,0 +1,76 @@
+{
+  "frameRate": 24,
+  "name": "DragonBonesData",
+  "version": "test",
+  "armature": [
+    {
+      "name": "humanoid",
+      "bone": [
+        {
+          "name": "root"
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "transform": {
+            "x": 2,
+            "y": 20
+          }
+        },
+        {
+          "name": "head",
+          "parent": "root",
+          "transform": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      ],
+      "slot": [
+        {
+          "name": "body",
+          "parent": "body"
+        },
+        {
+          "name": "head",
+          "parent": "head"
+        }
+      ],
+      "skin": [
+        {
+          "name": "",
+          "slot": [
+            {
+              "name": "body",
+              "display": [
+                {
+                  "name": "body",
+                  "type": "image",
+                  "path": "body",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "head",
+              "display": [
+                {
+                  "name": "head",
+                  "type": "image",
+                  "path": "head",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

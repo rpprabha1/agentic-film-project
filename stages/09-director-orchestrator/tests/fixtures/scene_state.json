@@ -1,0 +1,68 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 09's standalone test suite."
+  },
+  "characters": [
+    {
+      "id": "test_bird",
+      "name": "Testy",
+      "description": "a small test bird",
+      "rig": {
+        "archetype": "bird",
+        "palette": "#C85050",
+        "skeleton_path": "x",
+        "texture_json_path": "x",
+        "texture_png_path": "x",
+        "preview_path": "x"
+      },
+      "voice": {"voice_id": "david", "rate": "normal"}
+    }
+  ],
+  "locations": [
+    {"id": "test_square", "name": "Test Square", "description": "a village square"}
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "Testy greets the crowd.",
+      "beats": [
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"}
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "scene_1_shot0",
+      "scene_id": "scene_1",
+      "order": 0,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 0,
+      "beat_end": 0,
+      "duration_hint_seconds": 2.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "x.png",
+      "crop_path": "x.png",
+      "performance": {
+        "characters": [{"character_id": "test_bird", "animation": "flap_wings"}],
+        "frame_paths": [],
+        "gif_path": "x.gif"
+      },
+      "lighting": {
+        "preset": "golden_hour",
+        "frame_paths": [],
+        "gif_path": "x.gif"
+      }
+    }
+  ],
+  "audio": [],
+  "final_cut": {
+    "video_path": "outputs/final_cut.mp4",
+    "duration_seconds": 12.5,
+    "fps": 10,
+    "canvas_size": [640, 480]
+  },
+  "version": "0.8.0"
+}

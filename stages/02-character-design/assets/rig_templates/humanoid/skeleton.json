@@ -1,0 +1,128 @@
+{
+  "frameRate": 24,
+  "name": "DragonBonesData",
+  "version": "5.5-minimal-subset",
+  "armature": [
+    {
+      "name": "humanoid",
+      "bone": [
+        {
+          "name": "root"
+        },
+        {
+          "name": "body",
+          "parent": "root",
+          "transform": {
+            "x": 130,
+            "y": 355
+          }
+        },
+        {
+          "name": "head",
+          "parent": "root",
+          "transform": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        {
+          "name": "eyes",
+          "parent": "root",
+          "transform": {
+            "x": 166,
+            "y": 135
+          }
+        },
+        {
+          "name": "mouth",
+          "parent": "root",
+          "transform": {
+            "x": 242,
+            "y": 327
+          }
+        }
+      ],
+      "slot": [
+        {
+          "name": "body",
+          "parent": "body"
+        },
+        {
+          "name": "head",
+          "parent": "head"
+        },
+        {
+          "name": "eyes",
+          "parent": "eyes"
+        },
+        {
+          "name": "mouth",
+          "parent": "mouth"
+        }
+      ],
+      "skin": [
+        {
+          "name": "",
+          "slot": [
+            {
+              "name": "body",
+              "display": [
+                {
+                  "name": "body",
+                  "type": "image",
+                  "path": "body",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "head",
+              "display": [
+                {
+                  "name": "head",
+                  "type": "image",
+                  "path": "head",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "eyes",
+              "display": [
+                {
+                  "name": "eyes",
+                  "type": "image",
+                  "path": "eyes",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            },
+            {
+              "name": "mouth",
+              "display": [
+                {
+                  "name": "mouth",
+                  "type": "image",
+                  "path": "mouth",
+                  "transform": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

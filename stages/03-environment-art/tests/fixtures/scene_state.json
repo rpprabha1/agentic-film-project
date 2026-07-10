@@ -1,0 +1,34 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 03's standalone test suite."
+  },
+  "characters": [
+    {"id": "test_bird", "name": "Testy", "description": "a small test bird"}
+  ],
+  "locations": [
+    {
+      "id": "test_square",
+      "name": "Test Square",
+      "description": "a cheerful village square where a festival is held"
+    },
+    {
+      "id": "test_dump",
+      "name": "Test Dump",
+      "description": "a scrapyard on the edge of town, full of junk"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "A test scene.",
+      "beats": [
+        {"type": "action", "description": "Testy walks in."}
+      ]
+    }
+  ],
+  "shots": [],
+  "audio": [],
+  "version": "0.2.0"
+}

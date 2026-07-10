@@ -1,0 +1,35 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 02's standalone test suite."
+  },
+  "characters": [
+    {
+      "id": "test_bird",
+      "name": "Testy",
+      "description": "a small test bird who cannot fly"
+    },
+    {
+      "id": "test_person",
+      "name": "Tess",
+      "description": "a human test character who tinkers with gadgets"
+    }
+  ],
+  "locations": [
+    {"id": "test_room", "name": "Test Room", "description": "a plain room"}
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_room",
+      "summary": "A test scene.",
+      "beats": [
+        {"type": "action", "description": "Testy walks in."},
+        {"type": "dialogue", "character_id": "test_bird", "line": "Testing, testing."}
+      ]
+    }
+  ],
+  "shots": [],
+  "audio": [],
+  "version": "0.1.0"
+}

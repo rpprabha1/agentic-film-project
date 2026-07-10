@@ -1,0 +1,81 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 08's standalone test suite."
+  },
+  "characters": [
+    {"id": "test_bird", "name": "Testy", "description": "a small test bird"}
+  ],
+  "locations": [
+    {"id": "test_square", "name": "Test Square", "description": "a village square"}
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "A test scene.",
+      "beats": [
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"},
+        {"type": "action", "description": "Testy waves."}
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "scene_1_shot0",
+      "scene_id": "scene_1",
+      "order": 0,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 0,
+      "beat_end": 0,
+      "duration_hint_seconds": 2.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused.png",
+      "crop_path": "unused.png",
+      "lip_sync": {
+        "frame_paths": [],
+        "gif_path": "tiny_animation.gif"
+      }
+    },
+    {
+      "id": "scene_1_shot1",
+      "scene_id": "scene_1",
+      "order": 1,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 1,
+      "beat_end": 1,
+      "duration_hint_seconds": 1.5,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused.png",
+      "crop_path": "unused.png",
+      "lip_sync": {
+        "frame_paths": [],
+        "gif_path": "tiny_animation.gif"
+      }
+    }
+  ],
+  "audio": [
+    {
+      "id": "scene_1_beat0_dialogue",
+      "type": "dialogue",
+      "scene_id": "scene_1",
+      "shot_id": "scene_1_shot0",
+      "beat_index": 0,
+      "character_id": "test_bird",
+      "audio_path": "tiny_dialogue.wav",
+      "duration_seconds": 0.5
+    },
+    {
+      "id": "scene_1_shot0_sfx_whoosh",
+      "type": "sfx",
+      "scene_id": "scene_1",
+      "shot_id": "scene_1_shot0",
+      "name": "whoosh",
+      "audio_path": "tiny_sfx.wav",
+      "duration_seconds": 0.3
+    }
+  ],
+  "version": "0.7.0"
+}

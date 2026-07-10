@@ -1,0 +1,64 @@
+{
+  "project": {
+    "title": "Fixture Film",
+    "logline": "A test story for Stage 06's standalone test suite."
+  },
+  "characters": [
+    {"id": "test_bird", "name": "Testy", "description": "a small test bird"}
+  ],
+  "locations": [
+    {
+      "id": "test_square",
+      "name": "Test Square",
+      "description": "a village square",
+      "environment": {
+        "archetype": "village",
+        "is_festive": true,
+        "palette": {"sky_top": "#4FA8E0", "sky_horizon": "#FFD59E", "ground": "#7CB35A", "accent": "#B5473A"},
+        "layers": [{"name": "sky", "depth": 0.0, "path": "env_preview.png"}],
+        "preview_path": "env_preview.png"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "scene_1",
+      "location_id": "test_square",
+      "summary": "Testy greets the crowd at the festival.",
+      "beats": [
+        {"type": "dialogue", "character_id": "test_bird", "line": "Hello there!"}
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "scene_1_shot0",
+      "scene_id": "scene_1",
+      "order": 0,
+      "shot_type": "wide",
+      "focus_character_id": null,
+      "beat_start": 0,
+      "beat_end": 0,
+      "duration_hint_seconds": 2.0,
+      "camera_rect": {"x": 0, "y": 0, "width": 960, "height": 540},
+      "preview_path": "unused_in_stage06.png",
+      "crop_path": "unused_in_stage06.png",
+      "performance": {
+        "characters": [{"character_id": "test_bird", "animation": "idle"}],
+        "frame_paths": [
+          "performance_frames/frame_0.png",
+          "performance_frames/frame_1.png",
+          "performance_frames/frame_2.png",
+          "performance_frames/frame_3.png",
+          "performance_frames/frame_4.png",
+          "performance_frames/frame_5.png",
+          "performance_frames/frame_6.png",
+          "performance_frames/frame_7.png"
+        ],
+        "gif_path": "performance_frames/unused.gif"
+      }
+    }
+  ],
+  "audio": [],
+  "version": "0.5.0"
+}
