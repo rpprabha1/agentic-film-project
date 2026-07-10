@@ -18,6 +18,7 @@ from schema import Character, CharacterRig, SceneState
 
 MAX_ATTEMPTS = 3
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "assets" / "rig_templates"
+SPINE_TEMPLATE_DIR = TEMPLATES_DIR / "humanoid_spine"
 VALID_ARCHETYPES = {"bird", "humanoid"}
 
 
@@ -80,10 +81,54 @@ def build_character_rig(character: Character, archetype: str, hex_color: str, ou
     rig_dir = output_dir / "rigs" / character.id
     rig_dir.mkdir(parents=True, exist_ok=True)
 
+    from PIL import Image
+
+    manifest_path = template_dir / "manifest.json"
+    if manifest_path.exists():
+        # Pre-rendered frame-sequence rig (e.g. Dark Assassin) -- no
+        # skeleton/atlas, just N whole-character frame images per animation
+        # to tint.
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        frame_sets: dict[str, list[str]] = {}
+        for animation, rel_paths in manifest["animations"].items():
+            out_dir = rig_dir / animation
+            out_dir.mkdir(parents=True, exist_ok=True)
+            frame_paths = []
+            for i, rel_path in enumerate(rel_paths):
+                frame = Image.open(template_dir / rel_path)
+                out_path = out_dir / f"frame_{i}.png"
+                tint_image(frame, hex_color).save(out_path)
+                frame_paths.append(str(out_path.as_posix()))
+            frame_sets[animation] = frame_paths
+
+        preview = Image.open(template_dir / "preview.png")
+        tint_image(preview, hex_color).save(rig_dir / "preview.png")
+
+        spine_fields = {}
+        if SPINE_TEMPLATE_DIR.exists():
+            # Live bone-posed Spine rig (see Stage 05's spine_rig.py) --
+            # skeleton.json/atlas.txt are pure data, copied verbatim; only
+            # the atlas texture image needs per-character tinting.
+            shutil.copy(SPINE_TEMPLATE_DIR / "skeleton.json", rig_dir / "spine_skeleton.json")
+            shutil.copy(SPINE_TEMPLATE_DIR / "atlas.txt", rig_dir / "spine_atlas.txt")
+            spine_texture = Image.open(SPINE_TEMPLATE_DIR / "texture.png")
+            tint_image(spine_texture, hex_color).save(rig_dir / "spine_texture.png")
+            spine_fields = {
+                "spine_skeleton_path": str((rig_dir / "spine_skeleton.json").as_posix()),
+                "spine_atlas_path": str((rig_dir / "spine_atlas.txt").as_posix()),
+                "spine_texture_path": str((rig_dir / "spine_texture.png").as_posix()),
+            }
+
+        return CharacterRig(
+            archetype=archetype,
+            palette=hex_color,
+            preview_path=str((rig_dir / "preview.png").as_posix()),
+            frame_sets=frame_sets,
+            **spine_fields,
+        )
+
     shutil.copy(template_dir / "skeleton.json", rig_dir / "skeleton.json")
     shutil.copy(template_dir / "texture.json", rig_dir / "texture.json")
-
-    from PIL import Image
 
     texture = Image.open(template_dir / "texture.png")
     tint_image(texture, hex_color).save(rig_dir / "texture.png")

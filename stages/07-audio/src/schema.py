@@ -15,7 +15,10 @@ SCHEMA_VERSION = "0.7.0"
 VoiceId = Literal["david", "zira"]
 VoiceRate = Literal["slow", "normal", "fast"]
 LightingPreset = Literal["bright_day", "golden_hour", "overcast", "moody_dusk"]
-AnimationType = Literal["idle", "flap_wings"]
+AnimationType = Literal[
+    "idle", "flap_wings", "walk", "run", "attack", "walk_attack", "run_attack",
+    "jump", "jump_airborne", "jump_airborne_attack", "jump_land", "hurt", "die",
+]
 
 
 class CharacterVoice(BaseModel):
@@ -109,10 +112,14 @@ class Project(BaseModel):
 class CharacterRig(BaseModel):
     archetype: Literal["bird", "humanoid"]
     palette: str
-    skeleton_path: str
-    texture_json_path: str
-    texture_png_path: str
+    skeleton_path: Optional[str] = None
+    texture_json_path: Optional[str] = None
+    texture_png_path: Optional[str] = None
     preview_path: str
+    frame_sets: Optional[dict[str, list[str]]] = None  # animation name -> frame paths, for pre-rendered frame-sequence rigs (e.g. Dark Assassin), instead of skeleton/texture
+    spine_skeleton_path: Optional[str] = None  # a real Spine skeleton.json -- live bone-posed rigs only (see Stage 05's spine_rig.py)
+    spine_atlas_path: Optional[str] = None  # the matching Spine .atlas
+    spine_texture_path: Optional[str] = None  # the matching (tinted) Spine atlas texture PNG
 
 
 class Character(BaseModel):

@@ -16,7 +16,7 @@ from build_performance import (
 )
 from ollama_client import OllamaError
 from posing import NUM_FRAMES
-from schema import Character, SceneState
+from schema import Character, CharacterRig, DialogueLine, Scene, SceneState
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FIXTURE_PATH = FIXTURES / "scene_state.json"
@@ -118,6 +118,109 @@ def test_render_scene_frames_produces_correct_frame_count():
     assert performances[0].character_id == "test_bird"
     assert performances[0].animation == "flap_wings"
     assert performances[1].animation == "idle"
+
+
+def test_render_scene_frames_handles_pre_rendered_frame_rig():
+    """A character whose rig.frame_sets is set (e.g. Dark Assassin) should
+    render via the whole-frame path, not the parts/skeleton path -- no
+    skeleton_path/texture_json_path/texture_png_path needed at all."""
+    frame_character = Character(
+        id="frame_char",
+        name="Framey",
+        description="a pre-rendered frame-sequence test character",
+        rig=CharacterRig(
+            archetype="humanoid",
+            palette="#FFFFFF",
+            preview_path="frame_rig/idle/frame_0.png",
+            frame_sets={"idle": [f"frame_rig/idle/frame_{i}.png" for i in range(NUM_FRAMES)]},
+        ),
+    )
+    scene = Scene(
+        id="scene_frame_test",
+        location_id="test_square",
+        summary="A test scene with a frame-sequence character.",
+        beats=[DialogueLine(character_id="frame_char", line="Hello from a pre-rendered frame!")],
+    )
+    characters_by_id = {"frame_char": frame_character}
+    background = Image.new("RGBA", (960, 540), (255, 255, 255, 255))
+    client = FakeClient(['{"animation": "idle"}'])
+
+    frames, performances = render_scene_frames(scene, characters_by_id, background, client, FIXTURES)
+
+    assert len(frames) == NUM_FRAMES
+    assert performances[0].character_id == "frame_char"
+    assert performances[0].animation == "idle"
+    # somewhere in the canvas the character's fixture color should now be present
+    colors = frames[0].getcolors(maxcolors=100000)
+    assert any(color != (255, 255, 255, 255) for _count, color in colors)
+
+
+def test_render_scene_frames_prefers_spine_skeleton_over_frame_sets():
+    """A rig with both a Spine skeleton reference and frame_sets should
+    render via the live Spine renderer (the humanoid archetype's primary
+    path since the 2026-07-11 adoption), not the baked frames."""
+    spine_character = Character(
+        id="spine_char",
+        name="Spiney",
+        description="a live Spine-posed test character",
+        rig=CharacterRig(
+            archetype="humanoid",
+            palette="#FFFFFF",
+            preview_path="spine/atlas.txt",  # unused by rendering, just needs to exist as a field
+            frame_sets={"idle": [f"frame_rig/idle/frame_{i}.png" for i in range(NUM_FRAMES)]},
+            spine_skeleton_path="spine/skeleton.json",
+            spine_atlas_path="spine/atlas.txt",
+            spine_texture_path="spine/test.png",
+        ),
+    )
+    scene = Scene(
+        id="scene_spine_test",
+        location_id="test_square",
+        summary="A test scene with a live Spine-posed character.",
+        beats=[DialogueLine(character_id="spine_char", line="Hello from a live Spine skeleton!")],
+    )
+    characters_by_id = {"spine_char": spine_character}
+    background = Image.new("RGBA", (960, 540), (255, 255, 255, 255))
+    client = FakeClient(['{"animation": "idle"}'])
+
+    frames, performances = render_scene_frames(scene, characters_by_id, background, client, FIXTURES)
+
+    assert len(frames) == NUM_FRAMES
+    assert performances[0].character_id == "spine_char"
+    colors = frames[0].getcolors(maxcolors=100000)
+    assert any(color != (255, 255, 255, 255) for _count, color in colors)
+
+
+def test_render_scene_frames_selects_matching_animation_frame_set():
+    """When multiple baked animations are available, the classified
+    animation should pick its own frame set, not always fall back to idle."""
+    frame_character = Character(
+        id="frame_char",
+        name="Framey",
+        description="a pre-rendered frame-sequence test character",
+        rig=CharacterRig(
+            archetype="humanoid",
+            palette="#FFFFFF",
+            preview_path="frame_rig/idle/frame_0.png",
+            frame_sets={
+                "idle": [f"frame_rig/idle/frame_{i}.png" for i in range(NUM_FRAMES)],
+                "walk": [f"frame_rig/walk/frame_{i}.png" for i in range(NUM_FRAMES)],
+            },
+        ),
+    )
+    scene = Scene(
+        id="scene_walk_test",
+        location_id="test_square",
+        summary="A test scene where the character walks across the square.",
+        beats=[DialogueLine(character_id="frame_char", line="On my way!")],
+    )
+    characters_by_id = {"frame_char": frame_character}
+    background = Image.new("RGBA", (960, 540), (255, 255, 255, 255))
+    client = FakeClient(['{"animation": "walk"}'])
+
+    _frames, performances = render_scene_frames(scene, characters_by_id, background, client, FIXTURES)
+
+    assert performances[0].animation == "walk"
 
 
 def test_build_shot_performance_writes_frames_and_gif(tmp_path):

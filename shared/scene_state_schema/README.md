@@ -5,11 +5,12 @@ It exists specifically to prevent the coordination failures documented in
 multi-agent-system research (agents losing track of character position,
 props, continuity, etc. across stage boundaries).
 
-Status: **v0.8.0 — amended by Stage 08** (adds top-level `final_cut`),
-pending human approval of Stage 08's sample output (see
-`stages/08-editing/STAGE.md`). Stage 09 (Director/Orchestrator) is the
-last stage and coordinates the others rather than adding new scene-state
-fields — this is likely the last schema-shape amendment.
+Status: **v0.8.0 baseline, amended post-review** — all 9 stages have run
+end to end once; the human is now reviewing each stage individually and
+requesting changes. The `rig` field's shape changed during that review
+(see below) even though no stage's `SCHEMA_VERSION` constant was bumped
+for it — treat this README, not any single stage's `SCHEMA_VERSION`
+string, as the authoritative current shape.
 
 Any change to this schema is a Rule 5 event — log it in `ARCHITECTURE.md`.
 See `[2026-07-10] Scene-state schema finalized (v0.1.0)`,
@@ -24,9 +25,18 @@ schema (v0.5.0)` (introduces `performance`),
 `[2026-07-10] Stage 06: lighting/color-grade presets + schema (v0.6.0)`
 (introduces `lighting`),
 `[2026-07-10] Stage 07: TTS engine, lip-sync scope, and audio schema
-(v0.7.0)` (introduces `voice`, `audio`, `lip_sync`), and
+(v0.7.0)` (introduces `voice`, `audio`, `lip_sync`),
 `[2026-07-10] Stage 08: ffmpeg instead of Remotion, final_cut schema`
-(introduces `final_cut`) for the decision records.
+(introduces `final_cut`), and
+`[2026-07-11] Humanoid archetype: Dark Assassin pre-rendered frames`
+(makes `rig.skeleton_path`/`texture_json_path`/`texture_png_path`
+optional, adds `rig.frame_paths`), and
+`[2026-07-11] Humanoid archetype: full Dark Assassin animation catalog`
+(replaces `rig.frame_paths` with `rig.frame_sets`, grows `AnimationType`
+from 2 to 13 values), and
+`[2026-07-11] Spine skeletal renderer adopted as the humanoid archetype's
+rendering path` (adds `rig.spine_skeleton_path`/`spine_atlas_path`/
+`spine_texture_path`) for the decision records.
 
 ## Path convention
 
@@ -76,10 +86,14 @@ wrong and should be fixed to match this doc (not the other way around).
       "rig": {
         "archetype": "\"bird\" | \"humanoid\"",
         "palette": "string (hex color, e.g. #4A90D9)",
-        "skeleton_path": "string (path to a DragonBones-style skeleton.json)",
-        "texture_json_path": "string (path to the texture atlas descriptor)",
-        "texture_png_path": "string (path to the texture atlas image)",
-        "preview_path": "string (path to a composed preview PNG for human review)"
+        "skeleton_path": "string or null (path to a DragonBones-style skeleton.json -- parts-based rigs only)",
+        "texture_json_path": "string or null (texture atlas descriptor -- parts-based rigs only)",
+        "texture_png_path": "string or null (texture atlas image -- parts-based rigs only)",
+        "preview_path": "string (path to a composed/representative preview PNG for human review)",
+        "frame_sets": "dict of {animation name: list of frame paths} or null -- baked frame-sequence rigs (fallback for humanoid, see below)",
+        "spine_skeleton_path": "string or null (a real Spine skeleton.json -- live bone-posed rigs only, humanoid archetype's primary path)",
+        "spine_atlas_path": "string or null (the matching Spine .atlas)",
+        "spine_texture_path": "string or null (the matching, per-character-tinted Spine atlas texture PNG)"
       },
       "voice": {
         "voice_id": "\"david\" | \"zira\" (a Windows SAPI voice, see the Stage 07 ARCHITECTURE.md entry)",
@@ -129,7 +143,7 @@ wrong and should be fixed to match this doc (not the other way around).
       "crop_path": "string (the framed region cropped + scaled up -- 'what the camera sees')",
       "performance": {
         "characters": [
-          { "character_id": "string (must match a characters[].id)", "animation": "\"idle\" | \"flap_wings\"" }
+          { "character_id": "string (must match a characters[].id)", "animation": "AnimationType -- see below" }
         ],
         "frame_paths": ["string (one per animation frame, cropped+scaled to this shot's framing)"],
         "gif_path": "string (looping animated GIF combining frame_paths, for one-glance human review)"
@@ -189,12 +203,51 @@ currently centered using a placeholder blocking scheme (characters evenly
 spaced along the ground line), not real staging — see the Stage 03/04
 scope-split `ARCHITECTURE.md` entry.
 
-The `skeleton.json`/`texture.json` shape referenced by `rig` is a hand-built
-minimal subset of the real DragonBones format (armature/bone/slot/skin,
-`SubTexture` rects) — see the DragonBones-engine `ARCHITECTURE.md` entry.
-Stage 05 now reads and poses these rigs directly in Python/Pillow (not a
-real DragonBones runtime) — see its `ARCHITECTURE.md` entry for the posing
-approach and its limitations (e.g. no true joint pivot for wing rotation).
+A `rig` is one of three shapes, distinguished by which fields are set:
+- **Parts-based** (bird archetype): `skeleton_path`/`texture_json_path`/
+  `texture_png_path` are set, everything else null. The `skeleton.json`/
+  `texture.json` shape is a hand-built minimal subset of the real
+  DragonBones format (armature/bone/slot/skin, `SubTexture` rects) — see
+  the DragonBones-engine `ARCHITECTURE.md` entry. Stage 05 reads and poses
+  these rigs directly in Python/Pillow (not a real DragonBones runtime).
+  This archetype only ever supports `"idle"`/`"flap_wings"` (see
+  `AnimationType` below) — it has no other baked or posable animations.
+- **Live Spine skeleton** (humanoid archetype's primary path):
+  `spine_skeleton_path`/`spine_atlas_path`/`spine_texture_path` are set. A
+  *real* Spine 2D skeleton (bones, IK constraints, per-vertex weighted
+  meshes, keyframed animations) — Stage 05's `spine_rig.py` is a
+  from-scratch partial Spine runtime (forward kinematics + two-bone IK +
+  linear-blend mesh skinning + per-triangle affine texture warping) that
+  poses it live, at `NUM_FRAMES` (8) evenly-spaced times across one loop
+  of the classified animation. See the `[2026-07-11] Spine skeletal
+  renderer adopted` `ARCHITECTURE.md` entry, including real scope cuts
+  (no `deform` timelines, no bezier easing, no IK stretch/compress).
+- **Frame-sequence** (humanoid fallback, used if no Spine skeleton is
+  present on the rig): `frame_sets` is set (a dict of
+  `{animation name: [frame paths]}`, one baked 8-frame loop per supported
+  animation). No bones/parts at all — the source asset (Spine-exported)
+  already rendered every frame flat, for every animation the pack ships.
+  Stage 05 looks up `frame_sets[animation]` (falling back to
+  `frame_sets["idle"]` if the classified animation has no baked set) and
+  just positions+scales+pastes the frame for the current index — no
+  posing. See the `[2026-07-11] Humanoid archetype: Dark Assassin
+  pre-rendered frames` and `[2026-07-11] Humanoid archetype: full Dark
+  Assassin animation catalog` `ARCHITECTURE.md` entries.
+
+Either way, `preview_path` is a single representative image for human
+review (the bind pose for parts-based rigs, the `idle` animation's frame 0
+for the other two shapes).
+
+**`AnimationType`** (`CharacterPerformance.animation`) is
+`"idle" | "flap_wings" | "walk" | "run" | "attack" | "walk_attack" |
+"run_attack" | "jump" | "jump_airborne" | "jump_airborne_attack" |
+"jump_land" | "hurt" | "die"`. `flap_wings` is bird-only; every other
+non-`idle` value is humanoid-only (enforced in Stage 05's
+`parse_animation_choice`, not by the type itself, since pydantic's
+`Literal` can't express per-archetype gating). Stage 09's copy of this
+type is intentionally a loose `str` rather than a `Literal` (see its
+`schema.py` docstring) so the vocabulary can keep growing without that
+stage needing to change.
 
 The `environment.layers` list is ordered back-to-front (`sky` → `far` →
 `mid` → `ground`); `depth` is a placeholder parallax-speed hint (0.0 =

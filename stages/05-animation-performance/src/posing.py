@@ -67,13 +67,48 @@ def paste_character(
         canvas.paste(image, (round(px), round(py)), image)
 
 
+def paste_frame_character(
+    canvas: Image.Image,
+    frames: list[Image.Image],
+    mark: tuple[float, float],
+    frame_index: int,
+    target_height: float = CHARACTER_TARGET_HEIGHT,
+) -> None:
+    """Paste a pre-rendered whole-character frame (e.g. Dark Assassin) --
+    no parts/bones, just position+scale+paste. See ARCHITECTURE.md for why
+    this exists alongside the parts-based renderer above (an earlier
+    attempt to render a real hierarchical DragonBones skeleton was
+    abandoned -- its transform math didn't render correctly and reverse-
+    engineering DragonBones' exact semantics was an open-ended rabbit
+    hole)."""
+    frame = frames[frame_index % len(frames)]
+    scale = target_height / frame.height
+    new_size = (max(1, round(frame.width * scale)), max(1, round(frame.height * scale)))
+    scaled = frame.resize(new_size, Image.LANCZOS)
+
+    mark_x, mark_y = mark
+    px = mark_x - scaled.width / 2
+    py = mark_y - scaled.height  # feet at the mark, matching the flat-rig anchor convention
+
+    canvas.paste(scaled, (round(px), round(py)), scaled)
+
+
 def compose_scene_frame(
     background: Image.Image,
-    characters: list[tuple[RigData, tuple[float, float], str]],
+    paste_fns: list,
     frame_index: int,
     num_frames: int = NUM_FRAMES,
 ) -> Image.Image:
+    """`paste_fns` is a list of callables built via `functools.partial` over
+    `paste_character`/`paste_frame_character` (with everything except
+    `canvas`/`frame_index` pre-bound as keywords) -- lets the caller mix
+    flat-rig and pre-rendered-frame characters uniformly. `frame_index`
+    MUST be passed as a keyword here: partial-bound keyword args and a
+    positionally-supplied frame_index can land on different parameters
+    depending on each function's signature (canvas is always positional-1,
+    but frame_index isn't always positional-2) -- keyword dispatch avoids
+    that entirely by matching on name instead of position."""
     canvas = background.copy().convert("RGBA")
-    for rig, mark, animation in characters:
-        paste_character(canvas, rig, mark, animation, frame_index, num_frames)
+    for fn in paste_fns:
+        fn(canvas, frame_index=frame_index)
     return canvas

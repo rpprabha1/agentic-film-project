@@ -641,3 +641,387 @@ full pipeline rerun afterward — all 8 stages succeeded.
   inference wouldn't need it, and an even slower one might still hit it.
   Worth revisiting if Ollama backend/model ever changes (see the
   Stage 01 entry on the original CUDA/GPU crash workaround).
+
+---
+
+## [2026-07-11] Post-review pass: revisiting Stages 02/05 with human feedback
+
+**Status:** Accepted
+
+**Context:** After the full 9-stage pipeline was built and run end-to-end,
+the human began reviewing each stage individually and requested changes,
+starting with Stage 02 (Character Design). Per Rule 1, an already-approved
+stage normally isn't reopened without explicit human direction — that
+direction is this conversation itself, so the following entries log real
+Rule 1/5 events rather than silent edits.
+
+Two independent asks: (1) make the humanoid rig more dynamic using more of
+the already-approved CC0 pack's unused parts, and (2) find a more
+articulated free rig for the bird archetype. Both were researched
+extensively; what actually shipped differs from both the original ask and
+the first attempt, documented in the entries below.
+
+---
+
+## [2026-07-11] DragonBones mecha rig attempt for bird archetype: reverted
+
+**Status:** Superseded (reverted to the original Bevouliin 2-part bird rig,
+see the `[2026-07-10] Rig art source` entry, which stands as the current
+bird archetype decision again)
+
+**Context:** Searched extensively for a free, articulated, permissively-
+licensed bird/animal rig to replace the 2-part Bevouliin bird (OpenGameArt,
+itch.io rigged/CC0/animal tags, Kenney's Animal Pack — flat images only,
+spinemation, DragonBones' own `Demos` repo). Nothing both free and
+bird-shaped with real articulation turned up. Human explicitly directed
+reusing DragonBones' own mecha demo rig anyway, for testing purposes,
+overriding the licensing (CC BY-NC-SA 4.0, non-commercial) and shape-fit
+(robot, not bird) concerns raised twice.
+
+A real technical wrinkle, independent of licensing: DragonBones' `Demos`
+GitHub repo only contains `.dbproj` files — DragonBones Pro's proprietary
+*binary editor* project format, unusable without the desktop editor app.
+The actually-usable exported runtime files were found in `DragonBonesJS`'s
+own Pixi demo resources instead (`mecha_1004d_show_{ske,tex}.json` +
+`_tex.png`) — a real 17-bone hierarchical skeleton (`shoulder→forearm→
+hand`, `pelvis→chest→thigh→calf→foot`) with genuine rotation (`skX`/`skY`)
+and scale per bone, fundamentally unlike every other rig in this project
+(flat, translation-only, single shared-canvas-coordinate parts).
+
+**Decision:** Built a new hierarchical 2D affine-transform compositor
+(`stages/05-animation-performance/src/hierarchical_rig.py`) to render it —
+composing each bone's world transform through its parent chain. **The
+render came out visibly broken** (parts scattered, not assembled into a
+coherent pose). Diagnosed and ruled out the obvious cause (some
+DragonBones exports need the animation's frame-0 applied as a correction
+on top of the base skeleton) — this rig's own animation deltas are all
+tiny (sub-degree idle wobble), so that wasn't it. The base skeleton's own
+rotation values are just very large for several bones (e.g. pelvis ≈ -91°,
+chest ≈ +178°), and composing them the standard way produces the broken
+render. Getting this exactly right would mean reverse-engineering
+DragonBones' precise transform/skew semantics from their runtime source —
+open-ended, no guaranteed payoff. Presented this to the human, who
+redirected to a different asset entirely (see the Dark Assassin entry
+below) rather than continuing to invest in this path.
+
+**Alternatives considered:**
+- Keep debugging the transform math (open-ended, human declined).
+- Ship a cruder approximation ignoring bone rotation entirely (translation
+  composition only) — superseded before being attempted, once the Dark
+  Assassin pack was provided as a better option for the *humanoid*
+  archetype specifically (this entry's rig was always bird-only).
+
+**Consequences:**
+- `stages/05-animation-performance/src/hierarchical_rig.py` was deleted
+  (fully unused, no half-finished code left behind) after being
+  superseded — this entry is the record of that work, per Rule 1's
+  "log the change per Rule 5 regardless of outcome."
+- `stages/02-character-design/src/build_bird_rig_template.py` was
+  reverted to the Bevouliin-crop implementation.
+- `stages/02-character-design/assets/source/mecha_bird/` (the vendored
+  mecha runtime files) is left on disk, unused, in case of a future
+  revisit with more time budget.
+- Bird archetype improvement remains a genuinely open follow-up — the
+  original fallback recommendation (cut a leg region out of the same
+  Bevouliin bird image, same technique already used for the wing) was
+  never implemented in this pass; still on the table.
+
+---
+
+## [2026-07-11] Humanoid archetype: Dark Assassin pre-rendered frames
+
+**Status:** Accepted (supersedes the humanoid half of
+`[2026-07-10] Rig art source: CC0 assets cut into parts...`)
+
+**Context:** While the bird-rig search above was underway, the human
+provided a purchased asset pack (`DarkAssassinAnimations.zip`, placed
+directly in `stages/02-character-design/assets/`) and asked for it to be
+integrated. It's a Spine-exported hooded/cloaked character with **12
+animations already rendered out as flat PNG frame sequences** (idle: 81
+frames, walk: 38, run: 18, attack, die, hurt, jump variants, etc.) — no
+skeleton/bone data needed at all, since Spine already composited every
+frame. Clarified with the human which archetype this should replace
+(bird, given the original struggle, or humanoid, since it's actually
+human-shaped) — human chose **humanoid**, replacing the CC0 modular
+vector pack's floating-head-with-hands-and-feet rig (itself only just
+built earlier the same day per the `[2026-07-11] Post-review pass` note
+above).
+
+**Decision:** Vendored 8 frames evenly resampled from the 81-frame `idle`
+sequence, cropped to their *shared union* bounding box (not each frame's
+own — an individual per-frame crop would introduce jitter, since the
+character's silhouette shifts slightly frame to frame as part of the idle
+breathing motion). `build_humanoid_rig_template.py` no longer composes
+parts from a skeleton/atlas at all for this archetype — it just prepares
+N whole-character frame images directly.
+
+This is the **first genuinely different rig shape** in the project (every
+other rig — bird, and the original humanoid — is parts-on-a-shared atlas
+with a skeleton.json/texture.json). Schema amendment (Rule 5):
+`CharacterRig.skeleton_path`/`texture_json_path`/`texture_png_path` all
+became optional (`= None`), and a new optional `frame_paths: list[str]`
+field was added, set only for pre-rendered frame-sequence rigs. Updated
+identically across all 8 stages' `schema.py` copies (02-09) — required
+even though only Stages 02 and 05 currently *use* `frame_paths`, because
+every stage's `SceneState.model_dump()` round-trips the full `characters`
+list, and pydantic v2 silently drops fields a model doesn't know about on
+re-serialization — a stage with a stale schema copy would have quietly
+deleted `frame_paths` the moment it re-saved `scene_state.json`.
+
+Stage 05 (`build_performance.py`/`posing.py`) gained a second rendering
+path: `paste_frame_character` (position+scale+paste a whole pre-rendered
+frame, no parts) alongside the existing `paste_character` (parts-based).
+`compose_scene_frame` was refactored to take a list of `functools.partial`
+callables rather than typed tuples, so it can dispatch per-character
+without knowing which rig style each one is — **this required calling
+each callable with `frame_index` as a keyword, not positionally**: with
+different subsets of each function's parameters pre-bound via `partial`
+keywords, a positionally-supplied `frame_index` can land on a different
+parameter depending on the target function's signature (a real bug caught
+before shipping — see `posing.py`'s `compose_scene_frame` docstring).
+
+Only `idle` is used (the archetype's only available animation per Stage
+05's existing prompt logic, unchanged) — this asset has no wing/flap
+equivalent and wasn't purchased for that purpose anyway.
+
+**Alternatives considered:**
+- Using this pack for the bird archetype instead (human's first framing
+  of the question) — rejected once clarified: it's humanoid-shaped, fits
+  Samantha/Pebbles-equivalent naturally, doesn't solve the bird problem.
+- Adding it as a third archetype rather than replacing humanoid — rejected
+  as unnecessary scope for what's currently a straight replacement.
+
+**Consequences:**
+- **Different license posture than every other asset so far**: this pack
+  is a paid, commercial-use-licensed product (not CC0). Documented
+  prominently in `assets/CREDITS.md` since it changes the answer to "can
+  this project's assets be used commercially" from "yes, freely" to "yes,
+  but one asset has purchase/redistribution terms to honor."
+  Redistribution/resale of the raw asset files is prohibited by that
+  license — fine for our use (compositing tinted derivatives into a film),
+  but means this project's `assets/` folder shouldn't be redistributed
+  as-is to third parties.
+- The CC0 modular vector pack (hands/feet/hair extension) is now unused
+  dead weight in `assets/source/cc0_modular_pack/` and
+  `assets/rig_templates/` history — left on disk rather than deleted, in
+  case of a future revert.
+- Verified visually on the real film's data: Pebbles Rat (the story's
+  tinkerer character) renders correctly — properly scaled, anchored feet-
+  down on the ground line, with a subtle idle sway visible between frames.
+  Full regeneration re-run through Stages 03→04→05 to propagate the new
+  character data (Stage 03/04 don't use character rigs directly but pass
+  the `characters` list through unchanged, so stale cached outputs would
+  have kept referencing the old rig).
+
+## [2026-07-11] Humanoid archetype: full Dark Assassin animation catalog
+
+**Context:** after reviewing the `idle`-only Dark Assassin integration
+above, the human asked what other animations the pack offers, then asked
+to wire in the whole catalog rather than just `idle`. The pack ships 12
+named animations as pre-rendered `Frames/<name>/` PNG sequences: `idle`,
+`walk`, `run`, `attack`, `walk_attack`, `run_attack`, `jump`,
+`jump_airborne`, `jump_airborne_attack`, `jump_land`, `hurt`, `die`.
+
+**Decision:** vendor all 12 (not just `idle`) using the same "evenly
+sample 8 frames, crop to union bbox" approach already used for `idle`
+(`stages/02-character-design/src/build_humanoid_rig_template.py`), fed by
+a new one-time extraction script,
+`src/vendor_dark_assassin_frames.py`, that reads the 8 samples per
+animation directly out of `assets/DarkAssassinAnimations.zip` (all 12
+native frame counts are ≥ 8, so this generalizes cleanly — no
+special-casing needed). Crop boxes are computed independently per
+animation (not one shared box across all 12) since compositing already
+anchors every frame's bottom-center to the ground mark regardless of crop
+size, so this doesn't cause misalignment between animations.
+
+**Schema amendment (Rule 5):** `CharacterRig.frame_paths` (a flat
+`list[str]`, holding only `idle`'s 8 frames) is replaced with
+`frame_sets: Optional[dict[str, list[str]]] = None`, keyed by animation
+name — e.g. `{"idle": [...], "walk": [...], ...}`. Since `frame_paths` was
+introduced this same session and never reviewed/shipped, this is a clean
+replace, not a deprecation — updated identically across all 8 stages'
+`schema.py` copies (02-09), same reasoning as the pydantic-v2
+silent-field-drop hazard noted in the entry above. `manifest.json` in the
+humanoid template dir changed shape to match:
+`{"animations": {"idle": [...], ...}, "source": "..."}` (was
+`{"frame_paths": [...], "source": "..."}`).
+
+`AnimationType` (`stages/{05,06,07,08}/src/schema.py`; Stage 09's copy is
+already a loose `str`) grew from `Literal["idle", "flap_wings"]` to all 13
+values. Stage 05's `build_performance.py` gating logic
+(`parse_animation_choice`) now enforces the inverse split explicitly:
+`flap_wings` is bird-only (unchanged), and every other non-`idle` value is
+humanoid-only — a bird rig has no `frame_sets` at all, so nothing in that
+list would render for it anyway, but the gating still catches a
+misclassification early with a clear error rather than a silent no-op.
+The classification prompt (`prompts.py`) was extended with one-line
+guidance per animation (movement → walk/run, conflict → attack, setback →
+hurt, triumph → jump, tragedy → die) so the LLM has a real basis to choose
+non-idle animations, not just an enumerated list.
+
+`render_scene_frames` now selects `character.rig.frame_sets.get(animation,
+frame_sets["idle"])` — the fallback to `idle` covers the case where a
+classified animation has no baked set for a given rig (shouldn't happen
+for the current all-12-baked humanoid template, but keeps the code
+defensive against a future rig that only bakes a subset).
+
+**Consequences:**
+- `stages/07-audio/src/build_audio.py`'s hardcoded `animation ==
+  "flap_wings"` whoosh-SFX trigger is unaffected but now clearly
+  incomplete — none of the 11 new animations trigger any SFX. Left as a
+  known follow-up for Stage 07's own review round (out of scope here) —
+  `attack`/`hurt`/`die` are the obvious future SFX candidates.
+- Regenerating a character's rig now tints 12 animations × 8 frames (96
+  images) instead of 8 — `design_characters.py`'s humanoid path is
+  noticeably slower (~75s for the real film's single humanoid character in
+  the standalone test suite) but still well within acceptable bounds for a
+  one-shot per-character build step.
+- Verified on the real film's data: re-ran Stages 02→03→04→05 end to end;
+  the real Ollama classifier chose `"walk"` (not `"idle"`) for Pebbles Rat
+  in the `grog_meets_pebbles` scene, and the rendered frame shows a
+  genuinely different walking pose (raised leg) rather than the static
+  idle stance — confirms the per-animation frame-set selection actually
+  works, not just that it parses.
+
+## [2026-07-11] Experimental Spine skeletal renderer for the humanoid rig: succeeded, later adopted (see follow-up entry below)
+
+**Context:** the human separately asked to attempt a real Spine-format
+skeletal renderer using the Dark Assassin pack's actual bone-rig source
+(`Animation/DarkAssassin.{json,atlas,png}` + 31 part images), as a more
+flexible alternative to the baked `frame_sets` approach above, explicitly
+accepting the risk given how the DragonBones mecha rig attempt (same
+category of problem) had gone. Before writing any renderer code, the
+skeleton data was inspected and found to be substantially harder than
+originally scoped: **4 IK constraints** (both legs, both arms — limbs are
+solved via inverse kinematics against a moving target bone, not simple FK
+rotation) and **all 23 attachments are per-vertex weighted meshes**, not
+rigid image quads (some blended across 2+ bones, e.g. `body`). This was
+flagged back to the human before proceeding (bigger scope than pitched),
+who chose to attempt it anyway.
+
+**What was built** (`stages/05-animation-performance/src/spine_atlas.py` +
+`spine_rig.py`, vendored source in
+`stages/02-character-design/assets/source/dark_assassin_spine/`):
+- `spine_atlas.py`: parses the libgdx/Spine `.atlas` text format and
+  reconstructs each packed region's original (un-rotated, un-trimmed)
+  image — validated in isolation first (extracted `hood`/`body`/`eyes`/
+  `collar` and visually confirmed correct orientation) before touching
+  skeleton logic, to isolate that risk axis from the harder animation math.
+- `spine_rig.py`: bone hierarchy + forward-kinematics world-transform
+  composition (Spine's actual `a,b,c,d,worldX,worldY` bone-matrix formula,
+  not the naive rotate-only approach that failed for the DragonBones
+  mecha rig); a two-bone IK solver (law-of-cosines, matching Spine's
+  bend-direction convention) run in a second pass after an initial FK-only
+  pass supplies target/parent positions; per-vertex linear-blend mesh
+  skinning; per-triangle affine texture warping (3-point source→dest
+  correspondence, inverted for PIL's `Image.transform(..., AFFINE)`) with
+  a polygon alpha mask, in slot draw order.
+- Animation keyframe evaluation is linear-interpolation only (Spine's
+  bezier easing curves are ignored) and keyframe values are correctly
+  treated as **deltas/factors added to setup pose** (rotate/translate/
+  shear are additive, scale is multiplicative) — confirmed empirically
+  from the actual keyframe data before assuming this, since getting it
+  backwards would have silently produced a wrong-but-plausible-looking
+  pose.
+- **Deliberately not implemented** (scope cut): `deform` timelines (minor
+  manual per-vertex tweaks, e.g. a collar wrinkle), animated IK `mix`/
+  `bendPositive` (only static/setup IK parameters are used — the real
+  `idle`/`walk`/`Attack` animations only animate IK *target* bone
+  position, not the constraint parameters themselves, so this cut cost
+  nothing for the animations checked), and IK `stretch`/`compress`.
+
+**Validation:** rendered the `idle` animation at t=0 and compared directly
+against the pack's own official pre-rendered reference frame
+(`Frames/idle/..._00.png`) — hood, glowing eyes, arm/hand/leg placement,
+and even the cape straps (initially missed in a first glance since they're
+subtle at full-image scale, confirmed present on a zoomed crop) all match
+closely. Also rendered `walk` (t=0 and t=0.4s) and `Attack` (t=0.3s) —
+both produce coherent, plausible, clearly-different-from-idle poses (a
+walking stride, a weapon-swing lunge), not scattered/broken geometry like
+the DragonBones mecha attempt. Minor visible artifacts remain (a small
+gap/z-fighting at the neck-hood boundary in some walk poses) but nothing
+resembling the earlier failure mode.
+
+**Status at this point: experimental success, not yet wired into the
+shipped pipeline.** Per Rule 7, this was presented to the human as a
+choice against the already-working `frame_sets` approach (Part 1 above) —
+keep `frame_sets` only, adopt live Spine posing, or keep both with Spine
+unwired as a research spike. See the follow-up entry immediately below
+for the human's choice and what shipping it required.
+
+## [2026-07-11] Spine skeletal renderer adopted as the humanoid archetype's rendering path
+
+**Decision:** human chose to adopt live Spine posing as Stage 05's
+primary rendering path for the humanoid archetype, superseding
+`frame_sets` playback (which remains as a fallback — see below) as the
+default. This is a real production adoption, not just a validated
+experiment, so several things the experimental entry above left open had
+to be closed out first:
+
+1. **Bug found by writing tests (Rule 3 paid off immediately):** the
+   two-bone IK solver's original formula computed bone2's world rotation
+   via a `180° - angle_B` law-of-cosines term with the *same* bend sign as
+   bone1, which is wrong — a hand-derived unit test (`upper`+`lower` bones,
+   target exactly reachable in a bent configuration) caught the tip
+   landing nowhere near the target. Rewrote to a simpler, provably-correct
+   construction: solve bone1's angle via law of cosines (unchanged), then
+   point bone2 *directly at the target* — since bone1's angle was chosen
+   specifically to make the remaining distance from the joint to the
+   target exactly equal `len2` (a law-of-cosines identity), this is exact
+   by construction with no separate sign convention to get wrong. The
+   straight-reach case (which happened to already work by coincidence) and
+   the real film's rendered poses were re-verified visually after the fix
+   — no regression, and the bent-limb cases are now provably correct
+   rather than coincidentally close.
+2. **Schema amendment (Rule 5):** `CharacterRig` gained
+   `spine_skeleton_path`, `spine_atlas_path`, `spine_texture_path` (all
+   `Optional[str] = None`) across all 8 stages' `schema.py` copies.
+   `frame_sets` was **not** removed — `render_scene_frames` now checks
+   `spine_skeleton_path` first and only falls back to `frame_sets` if it's
+   unset, so a rig with no Spine reference (or a future non-Spine
+   frame-sequence asset) still works.
+3. **Stage 02**: new `build_humanoid_spine_template.py` stages the raw
+   Spine source (`skeleton.json`/`atlas.txt`/`texture.png`, copied
+   verbatim except the texture) as a template; `design_characters.py`
+   copies the skeleton/atlas data files as-is (they're not
+   character-specific) and tints only the atlas texture PNG per character,
+   the same tint step already used for the bird archetype's texture atlas.
+4. **Stage 05**: `render_spine_frames()` (new) loads the character's
+   skeleton/atlas/texture, computes `NUM_FRAMES` (8) evenly-spaced poses
+   across one loop of the classified animation (mapping our lowercase
+   `"attack"` to the skeleton's own `"Attack"` clip name — the one
+   animation whose authored name didn't match our vocabulary), and renders
+   each via `spine_rig.render_pose`. The resulting frames feed into the
+   *same* `paste_frame_character` compositor already used for `frame_sets`
+   — no changes needed there, since both paths ultimately produce a plain
+   list of whole-character `PIL.Image`s.
+5. **Real test coverage added** (`tests/test_spine_atlas.py`,
+   `tests/test_spine_rig.py`): atlas parsing and rotated/trimmed region
+   reconstruction against a synthetic fixture; bone world-transform
+   composition; animated-delta evaluation; the two-bone IK solver against
+   both a straight-reach and a bent-reach hand-computed case (this is what
+   caught the bug above); a `render_pose` smoke test asserting mesh pixels
+   land at the expected canvas location. Plus one `build_performance.py`
+   test confirming `render_scene_frames` prefers the Spine path over
+   `frame_sets` when both are present on a rig.
+
+**Consequences:**
+- Real end-to-end regeneration (Stages 02→03→04→05 on the actual film):
+  ~38s total for Stage 05's full run (3 scenes, 6 shots, 8 frames each) —
+  acceptable for a batch pipeline, not fast. Per-triangle PIL affine
+  warping across 23 meshes × several hundred triangles total per frame is
+  the likely cost driver if this ever needs to be faster.
+- Still-open scope cuts from the experimental entry remain true in
+  production: no `deform` timelines (e.g. collar wrinkle), no bezier
+  easing (linear only), no IK `stretch`/`compress`, no animated IK
+  `mix`/`bendPositive`. None of these were blocking for the animations
+  actually used by the real film so far.
+- `frame_sets` generation in Stage 02 is unchanged (still builds all 12
+  baked animations) even though Stage 05 no longer uses it for any
+  character that also has a Spine skeleton reference — kept deliberately
+  as the fallback path described in point 2, not dead code.
+- Verified visually on the real film's data after the IK fix: Pebbles Rat
+  renders correctly in `grog_meets_pebbles` with the Ollama-classified
+  `walk` animation, tinted to her palette, composited into the village
+  background — this is now what actually ships, not a side-by-side
+  comparison script.

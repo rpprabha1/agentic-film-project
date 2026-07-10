@@ -1,11 +1,21 @@
-"""One-time preprocessing: auto-crop parts from the CC0 modular vector pack
-(each part is a full-canvas transparent PNG sharing one coordinate space) and
-build the humanoid rig template under assets/rig_templates/humanoid/.
+"""One-time preprocessing: build the humanoid rig template from the "Dark
+Assassin" pre-rendered animation pack (paid asset, commercial-use license
+-- see assets/CREDITS.md) instead of composing parts from the CC0 modular
+vector pack (the earlier v1/v2 approach, kept on disk but superseded).
 
+    python src/vendor_dark_assassin_frames.py   (run first, one-time)
     python src/build_humanoid_rig_template.py
 
-v1 scope: body, head, eyes, mouth only (skip hair/hands/feet/horns/weapons --
-see STAGE.md Known limitations).
+Unlike every other rig template in this project, this one has no
+skeleton/bones/parts at all -- Spine already rendered each animation frame
+as a single flat image. 8 frames are vendored per animation (evenly
+resampled from the pack's native frame counts, see
+vendor_dark_assassin_frames.py). Each animation's 8 frames share one
+coordinate canvas, so they're cropped to their *union* bounding box (not
+each frame's own bbox) to avoid introducing frame-to-frame jitter from
+independent crops -- this is done independently per animation (crop boxes
+differ between e.g. "idle" and "jump", which is fine: compositing anchors
+every frame's bottom-center to the ground mark regardless of crop size).
 """
 from __future__ import annotations
 
@@ -14,45 +24,66 @@ from pathlib import Path
 
 from PIL import Image
 
-from rig_utils import build_skeleton_json, compose_preview, pack_atlas
-
-SOURCE_DIR = Path(__file__).resolve().parent.parent / "assets" / "source" / "cc0_modular_pack"
+SOURCE_DIR = Path(__file__).resolve().parent.parent / "assets" / "source" / "dark_assassin"
 OUT_DIR = Path(__file__).resolve().parent.parent / "assets" / "rig_templates" / "humanoid"
+NUM_FRAMES = 8
 
-# Back-to-front z-order.
-PART_FILES = [
-    ("body", SOURCE_DIR / "body1" / "idle_0.png"),
-    ("head", SOURCE_DIR / "head1" / "idle_0.png"),
-    ("eyes", SOURCE_DIR / "eyes1" / "idle_0.png"),
-    ("mouth", SOURCE_DIR / "mouth1" / "idle_0.png"),
+ANIMATIONS = [
+    "idle",
+    "walk",
+    "walk_attack",
+    "run",
+    "run_attack",
+    "attack",
+    "jump",
+    "jump_airborne",
+    "jump_airborne_attack",
+    "jump_land",
+    "hurt",
+    "die",
 ]
 
 
+def build_animation(name: str) -> list[str]:
+    source_dir = SOURCE_DIR / name
+    frames = [Image.open(source_dir / f"frame_{i}.png").convert("RGBA") for i in range(NUM_FRAMES)]
+
+    boxes = [f.getbbox() for f in frames]
+    min_x = min(b[0] for b in boxes)
+    min_y = min(b[1] for b in boxes)
+    max_x = max(b[2] for b in boxes)
+    max_y = max(b[3] for b in boxes)
+    union_box = (min_x, min_y, max_x, max_y)
+
+    cropped = [f.crop(union_box) for f in frames]
+
+    out_dir = OUT_DIR / name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    frame_paths = []
+    for i, frame in enumerate(cropped):
+        path = out_dir / f"frame_{i}.png"
+        frame.save(path)
+        frame_paths.append(str(path.relative_to(OUT_DIR).as_posix()))
+
+    return frame_paths
+
+
 def build() -> None:
-    raw_parts = []
-    for name, path in PART_FILES:
-        full = Image.open(path).convert("RGBA")
-        bbox = full.getbbox()
-        crop = full.crop(bbox)
-        raw_parts.append((name, crop, (bbox[0], bbox[1])))
-
-    # Parts share one coordinate space (the source pack's 2048x2048 canvas);
-    # normalize offsets relative to the top-left-most part so the rig's own
-    # local space starts near (0, 0) instead of carrying that canvas's margin.
-    min_x = min(x for _, _, (x, _y) in raw_parts)
-    min_y = min(y for _, _, (_x, y) in raw_parts)
-    parts = [(name, img, (x - min_x, y - min_y)) for name, img, (x, y) in raw_parts]
-
-    atlas, texture_json = pack_atlas(parts)
-    skeleton = build_skeleton_json("humanoid", parts)
-
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    atlas.save(OUT_DIR / "texture.png")
-    (OUT_DIR / "texture.json").write_text(json.dumps(texture_json, indent=2), encoding="utf-8")
-    (OUT_DIR / "skeleton.json").write_text(json.dumps(skeleton, indent=2), encoding="utf-8")
-    compose_preview(parts).save(OUT_DIR / "preview.png")
+    animations = {name: build_animation(name) for name in ANIMATIONS}
 
-    print(f"Built humanoid rig template in {OUT_DIR}")
+    preview = Image.open(OUT_DIR / "idle" / "frame_0.png")
+    preview.save(OUT_DIR / "preview.png")
+
+    (OUT_DIR / "manifest.json").write_text(
+        json.dumps(
+            {"animations": animations, "source": "Dark Assassin (paid, commercial-use license)"},
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    print(f"Built humanoid rig template ({len(ANIMATIONS)} animations, Dark Assassin frame sequences) in {OUT_DIR}")
 
 
 if __name__ == "__main__":

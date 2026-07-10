@@ -12,16 +12,28 @@ import re
 import sys
 from pathlib import Path
 
+from functools import partial
+
 from camera import characters_in_scene, placeholder_mark
 from ollama_client import OllamaClient, OllamaError
-from posing import NUM_FRAMES, compose_scene_frame, scale_rig
+from posing import NUM_FRAMES, compose_scene_frame, paste_character, paste_frame_character, scale_rig
 from prompts import SYSTEM_PROMPT, build_user_prompt
 from PIL import Image
 from rig_loader import load_rig
 from schema import Character, CharacterPerformance, Scene, SceneState, Shot, ShotPerformance
+from spine_atlas import parse_atlas
+from spine_rig import animation_duration, canvas_size_and_origin, evaluate_pose, load_skeleton, render_pose
 
 MAX_ATTEMPTS = 5
-VALID_ANIMATIONS = {"idle", "flap_wings"}
+VALID_ANIMATIONS = {
+    "idle", "flap_wings", "walk", "run", "attack", "walk_attack", "run_attack",
+    "jump", "jump_airborne", "jump_airborne_attack", "jump_land", "hurt", "die",
+}
+BIRD_ONLY_ANIMATIONS = {"flap_wings"}
+# Our animation vocabulary vs. the Spine skeleton's own animation-clip names
+# (all lowercase to match ours except this one, authored that way upstream).
+SPINE_ANIMATION_NAMES = {"attack": "Attack"}
+HUMANOID_ONLY_ANIMATIONS = VALID_ANIMATIONS - {"idle"} - BIRD_ONLY_ANIMATIONS
 CROP_TARGET_WIDTH = 640
 
 
@@ -51,8 +63,10 @@ def parse_animation_choice(raw_text: str, archetype: str) -> str:
     animation = data.get("animation")
     if animation not in VALID_ANIMATIONS:
         raise DesignError(f"Unknown animation {animation!r}, expected one of {VALID_ANIMATIONS}")
-    if animation == "flap_wings" and archetype != "bird":
-        raise DesignError(f"animation 'flap_wings' is only valid for archetype 'bird', got {archetype!r}")
+    if animation in BIRD_ONLY_ANIMATIONS and archetype != "bird":
+        raise DesignError(f"animation {animation!r} is only valid for archetype 'bird', got {archetype!r}")
+    if animation in HUMANOID_ONLY_ANIMATIONS and archetype != "humanoid":
+        raise DesignError(f"animation {animation!r} is only valid for archetype 'humanoid', got {archetype!r}")
 
     return animation
 
@@ -80,6 +94,29 @@ def classify_character_animation(
     raise DesignError(f"Failed to classify animation for {character.name!r} after {max_attempts} attempts: {last_error}")
 
 
+def render_spine_frames(character: Character, animation: str, character_assets_dir: Path) -> list[Image.Image]:
+    """Render `NUM_FRAMES` evenly-spaced poses across one loop of
+    `animation`, live, from the character's actual Spine bone skeleton
+    (see `spine_rig.py`) -- the humanoid archetype's primary rendering
+    path (see the [2026-07-11] ARCHITECTURE.md entry on adopting this over
+    the earlier baked `frame_sets` approach)."""
+    rig = character.rig
+    skeleton = load_skeleton(character_assets_dir / rig.spine_skeleton_path)
+    regions = parse_atlas(character_assets_dir / rig.spine_atlas_path)
+    texture = Image.open(character_assets_dir / rig.spine_texture_path)
+    canvas_size, origin = canvas_size_and_origin(skeleton)
+
+    spine_animation = SPINE_ANIMATION_NAMES.get(animation, animation)
+    duration = animation_duration(skeleton, spine_animation)
+
+    frames = []
+    for i in range(NUM_FRAMES):
+        t = duration * i / NUM_FRAMES if duration > 0 else 0.0
+        worlds = evaluate_pose(skeleton, spine_animation, t)
+        frames.append(render_pose(skeleton, worlds, regions, texture, canvas_size, origin))
+    return frames
+
+
 def render_scene_frames(
     scene: Scene,
     characters_by_id: dict[str, Character],
@@ -89,7 +126,7 @@ def render_scene_frames(
 ) -> tuple[list[Image.Image], list[CharacterPerformance]]:
     char_ids = characters_in_scene(scene)
     performances: list[CharacterPerformance] = []
-    posed_characters = []
+    paste_fns = []
 
     for index, char_id in enumerate(char_ids):
         character = characters_by_id[char_id]
@@ -98,17 +135,32 @@ def render_scene_frames(
 
         animation = classify_character_animation(character, scene.summary, client)
         performances.append(CharacterPerformance(character_id=char_id, animation=animation))
-
-        rig = load_rig(
-            str(character_assets_dir / character.rig.skeleton_path),
-            str(character_assets_dir / character.rig.texture_json_path),
-            str(character_assets_dir / character.rig.texture_png_path),
-        )
-        scaled_rig = scale_rig(rig, target_height=130)
         mark = placeholder_mark(index, len(char_ids))
-        posed_characters.append((scaled_rig, mark, animation))
 
-    frames = [compose_scene_frame(background, posed_characters, i, NUM_FRAMES) for i in range(NUM_FRAMES)]
+        if character.rig.spine_skeleton_path:
+            # Live bone-posed Spine rig (see spine_rig.py) -- the
+            # humanoid archetype's primary rendering path.
+            frames_for_char = render_spine_frames(character, animation, character_assets_dir)
+            paste_fns.append(partial(paste_frame_character, frames=frames_for_char, mark=mark))
+        elif character.rig.frame_sets:
+            # Pre-rendered frame-sequence rig (e.g. Dark Assassin) -- no
+            # parts/bones, just whole-character images per frame, per
+            # baked animation. Falls back to "idle" if the classified
+            # animation has no baked frame set for this rig. Kept as a
+            # fallback for rigs with no Spine skeleton reference.
+            frame_set = character.rig.frame_sets.get(animation, character.rig.frame_sets["idle"])
+            frames_for_char = [Image.open(character_assets_dir / p).convert("RGBA") for p in frame_set]
+            paste_fns.append(partial(paste_frame_character, frames=frames_for_char, mark=mark))
+        else:
+            rig = load_rig(
+                str(character_assets_dir / character.rig.skeleton_path),
+                str(character_assets_dir / character.rig.texture_json_path),
+                str(character_assets_dir / character.rig.texture_png_path),
+            )
+            scaled_rig = scale_rig(rig, target_height=130)
+            paste_fns.append(partial(paste_character, rig=scaled_rig, mark=mark, animation=animation, num_frames=NUM_FRAMES))
+
+    frames = [compose_scene_frame(background, paste_fns, i, NUM_FRAMES) for i in range(NUM_FRAMES)]
     return frames, performances
 
 

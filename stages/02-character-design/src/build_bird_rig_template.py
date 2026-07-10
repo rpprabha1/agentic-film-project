@@ -5,6 +5,13 @@
 
 Bounding-box crop, not a pixel-precise cutout -- there is some overlap/bleed
 at the wing/body seam. See STAGE.md Known limitations.
+
+(Reverted here after an aborted attempt to use a DragonBones mecha demo
+rig as a "more dynamic" bird stand-in -- its real hierarchical bone
+transforms rendered incorrectly and reverse-engineering DragonBones' exact
+skew/rotation semantics was an open-ended rabbit hole. See the
+ARCHITECTURE.md entry. Bird archetype improvement is a separate, still-open
+follow-up.)
 """
 from __future__ import annotations
 

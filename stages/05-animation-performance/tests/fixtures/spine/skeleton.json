@@ -1,0 +1,38 @@
+{
+  "skeleton": {"x": 0, "y": 0, "width": 10, "height": 10},
+  "bones": [
+    {"name": "root"},
+    {"name": "bone1", "parent": "root", "length": 10, "x": 0, "y": 0}
+  ],
+  "slots": [
+    {"name": "square", "bone": "bone1", "attachment": "square"}
+  ],
+  "ik": [],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "square": {
+          "square": {
+            "type": "mesh",
+            "uvs": [0, 0, 1, 0, 1, 1, 0, 1],
+            "triangles": [0, 1, 2, 0, 2, 3],
+            "vertices": [1, 1, 0, 0, 1, 1, 1, 10, 0, 1, 1, 1, 10, 10, 1, 1, 1, 0, 10, 1],
+            "hull": 4,
+            "width": 10,
+            "height": 10
+          }
+        }
+      }
+    }
+  ],
+  "animations": {
+    "test_anim": {
+      "bones": {
+        "bone1": {
+          "translate": [{"time": 0, "x": 0, "y": 0}, {"time": 1.0, "x": 20, "y": 0}]
+        }
+      }
+    }
+  }
+}

@@ -106,6 +106,23 @@ def test_build_character_rig_writes_files(tmp_path):
     assert rig.palette == "#4A90D9"
 
 
+def test_build_character_rig_writes_frame_sets_for_humanoid(tmp_path):
+    character = Character(id="hero", name="Hero", description="a humanoid hero")
+    rig = build_character_rig(character, "humanoid", "#E85D75", tmp_path)
+
+    assert rig.archetype == "humanoid"
+    assert rig.skeleton_path is None
+    assert rig.frame_sets is not None
+    assert "idle" in rig.frame_sets
+    assert "walk" in rig.frame_sets
+    assert "attack" in rig.frame_sets
+    for animation, paths in rig.frame_sets.items():
+        assert len(paths) == 8, animation
+        for path in paths:
+            assert Path(path).exists(), path
+    assert Path(rig.preview_path).exists()
+
+
 def test_render_character_design_md_contains_key_content():
     from schema import CharacterRig
 

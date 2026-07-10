@@ -1,0 +1,125 @@
+{
+  "animations": {
+    "idle": [
+      "idle/frame_0.png",
+      "idle/frame_1.png",
+      "idle/frame_2.png",
+      "idle/frame_3.png",
+      "idle/frame_4.png",
+      "idle/frame_5.png",
+      "idle/frame_6.png",
+      "idle/frame_7.png"
+    ],
+    "walk": [
+      "walk/frame_0.png",
+      "walk/frame_1.png",
+      "walk/frame_2.png",
+      "walk/frame_3.png",
+      "walk/frame_4.png",
+      "walk/frame_5.png",
+      "walk/frame_6.png",
+      "walk/frame_7.png"
+    ],
+    "walk_attack": [
+      "walk_attack/frame_0.png",
+      "walk_attack/frame_1.png",
+      "walk_attack/frame_2.png",
+      "walk_attack/frame_3.png",
+      "walk_attack/frame_4.png",
+      "walk_attack/frame_5.png",
+      "walk_attack/frame_6.png",
+      "walk_attack/frame_7.png"
+    ],
+    "run": [
+      "run/frame_0.png",
+      "run/frame_1.png",
+      "run/frame_2.png",
+      "run/frame_3.png",
+      "run/frame_4.png",
+      "run/frame_5.png",
+      "run/frame_6.png",
+      "run/frame_7.png"
+    ],
+    "run_attack": [
+      "run_attack/frame_0.png",
+      "run_attack/frame_1.png",
+      "run_attack/frame_2.png",
+      "run_attack/frame_3.png",
+      "run_attack/frame_4.png",
+      "run_attack/frame_5.png",
+      "run_attack/frame_6.png",
+      "run_attack/frame_7.png"
+    ],
+    "attack": [
+      "attack/frame_0.png",
+      "attack/frame_1.png",
+      "attack/frame_2.png",
+      "attack/frame_3.png",
+      "attack/frame_4.png",
+      "attack/frame_5.png",
+      "attack/frame_6.png",
+      "attack/frame_7.png"
+    ],
+    "jump": [
+      "jump/frame_0.png",
+      "jump/frame_1.png",
+      "jump/frame_2.png",
+      "jump/frame_3.png",
+      "jump/frame_4.png",
+      "jump/frame_5.png",
+      "jump/frame_6.png",
+      "jump/frame_7.png"
+    ],
+    "jump_airborne": [
+      "jump_airborne/frame_0.png",
+      "jump_airborne/frame_1.png",
+      "jump_airborne/frame_2.png",
+      "jump_airborne/frame_3.png",
+      "jump_airborne/frame_4.png",
+      "jump_airborne/frame_5.png",
+      "jump_airborne/frame_6.png",
+      "jump_airborne/frame_7.png"
+    ],
+    "jump_airborne_attack": [
+      "jump_airborne_attack/frame_0.png",
+      "jump_airborne_attack/frame_1.png",
+      "jump_airborne_attack/frame_2.png",
+      "jump_airborne_attack/frame_3.png",
+      "jump_airborne_attack/frame_4.png",
+      "jump_airborne_attack/frame_5.png",
+      "jump_airborne_attack/frame_6.png",
+      "jump_airborne_attack/frame_7.png"
+    ],
+    "jump_land": [
+      "jump_land/frame_0.png",
+      "jump_land/frame_1.png",
+      "jump_land/frame_2.png",
+      "jump_land/frame_3.png",
+      "jump_land/frame_4.png",
+      "jump_land/frame_5.png",
+      "jump_land/frame_6.png",
+      "jump_land/frame_7.png"
+    ],
+    "hurt": [
+      "hurt/frame_0.png",
+      "hurt/frame_1.png",
+      "hurt/frame_2.png",
+      "hurt/frame_3.png",
+      "hurt/frame_4.png",
+      "hurt/frame_5.png",
+      "hurt/frame_6.png",
+      "hurt/frame_7.png"
+    ],
+    "die": [
+      "die/frame_0.png",
+      "die/frame_1.png",
+      "die/frame_2.png",
+      "die/frame_3.png",
+      "die/frame_4.png",
+      "die/frame_5.png",
+      "die/frame_6.png",
+      "die/frame_7.png"
+    ]
+  },
+  "source": "Dark Assassin (paid, commercial-use license)"
+}
